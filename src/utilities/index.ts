@@ -10,6 +10,8 @@ import {
   startUserTrace,
 } from './salesforceApi';
 import type { ApexLogRecord, UserTraceResult } from './salesforceApi';
+import { addAssignmentLinks, requestFrameAccess } from './assignmentLinks';
+import type { AssignmentLinkResult, AssignmentLinkSummary } from './assignmentLinks';
 
 export {
   isSalesforceRecordId,
@@ -21,5 +23,7 @@ export {
   deleteAllApexLogs,
   formatLogSize,
   startUserTrace,
+  addAssignmentLinks,
+  requestFrameAccess,
 };
-export type { ApexLogRecord, UserTraceResult };
+export type { ApexLogRecord, UserTraceResult, AssignmentLinkResult, AssignmentLinkSummary };
