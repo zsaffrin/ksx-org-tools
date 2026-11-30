@@ -21,6 +21,8 @@ interface ParamData {
   homeUrl?: string | null,
   isSandbox?: boolean | null,
   isSupportedDomain?: boolean | null,
+  namespaceHint?: NamespaceHint | null,
+  orgKind?: string | null,
   oneBlob?: string | null,
   oneBlobDecoded?: OneUrlBlobData | null,
   pageType?: string | null,
@@ -29,7 +31,22 @@ interface ParamData {
   recordId?: string | null,
   sObject?: string | null,
   url?: string | null,
+  vfNamespace?: string | null,
 };
+
+type NamespaceHint = 'packaged' | 'unpackaged';
+
+const PACKAGE_NAMESPACE = 'kimbleone';
+
+// Enhanced-domain segment after the My Domain name, e.g. mydomain--sbx.sandbox.lightning.force.com
+const orgKindSegments: string[] = [
+  'sandbox',
+  'develop',
+  'scratch',
+  'demo',
+  'patch',
+  'trailblaze',
+];
 
 const supportedDomains: string[] = [
   '.my.salesforce.com',
@@ -41,24 +58,56 @@ const isSupportedDomain = (domain: string) => supportedDomains.reduce((acc, d) =
   acc || domain.endsWith(d)
 ), false as boolean);
 
-const isSandbox = (domain: string) => {
-  const domainParts = domain.split('.');
-  if (domainParts[1] == 'sandbox') {
-    return true;
-  }
+const getOrgKind = (domain: string) => {
+  const segment = domain.split('.')[1];
+  return orgKindSegments.includes(segment) ? segment : null;
+};
 
-  return false;
+const isVfDomain = (domain: string) => domain.includes('.vf.force.com');
+
+// VF hosts look like {domainName}--{namespace}[.orgKind].vf.force.com, where
+// namespace is 'kimbleone' for packaged pages and 'c' for unpackaged/local pages.
+const getVfNamespace = (domain: string) => {
+  if (!isVfDomain(domain)) return null;
+  const firstLabel = domain.split('.')[0];
+  const sepIndex = firstLabel.lastIndexOf('--');
+  return sepIndex > 0 ? firstLabel.slice(sepIndex + 2).toLowerCase() : null;
 };
 
 const getDomainNameFromDomain = (domain: string) => {
-  let domainName = domain.split('.')[0];
+  const firstLabel = domain.split('.')[0];
 
-  // Handle alternative .vf domain shape used by Apex pages
-  if (domainName.endsWith('--kimbleone')) {
-    domainName = domainName.split('--')[0];
+  // Strip only the trailing --{namespace} from VF hosts so sandbox names survive
+  if (isVfDomain(domain)) {
+    const sepIndex = firstLabel.lastIndexOf('--');
+    if (sepIndex > 0) return firstLabel.slice(0, sepIndex);
   }
 
-  return domainName;
+  return firstLabel;
+};
+
+const hasPackageNamespace = (val?: string | null) => (
+  !!val && val.toLowerCase().startsWith(`${PACKAGE_NAMESPACE}__`)
+);
+
+const getNamespaceHint = (paramData: ParamData): NamespaceHint | null => {
+  if (
+    paramData.vfNamespace == PACKAGE_NAMESPACE
+    || hasPackageNamespace(paramData.sObject)
+    || hasPackageNamespace(paramData.apexPage)
+  ) {
+    return 'packaged';
+  }
+
+  if (
+    paramData.vfNamespace == 'c'
+    || paramData.orgKind == 'develop'
+    || paramData.orgKind == 'scratch'
+  ) {
+    return 'unpackaged';
+  }
+
+  return null;
 };
 
 const getParamsFromUrl = (url?: string | null) => {
@@ -74,10 +123,12 @@ const getParamsFromUrl = (url?: string | null) => {
     paramData.protocol = urlParts[0];
     paramData.baseUrl = paramData.domain;
     
-    paramData.isSandbox = isSandbox(paramData.domain);
+    paramData.orgKind = getOrgKind(paramData.domain);
+    paramData.isSandbox = paramData.orgKind == 'sandbox';
+    paramData.vfNamespace = getVfNamespace(paramData.domain);
     paramData.homeUrl = paramData.domainName;
-    if (paramData.isSandbox) {
-      paramData.homeUrl += '.sandbox';
+    if (paramData.orgKind) {
+      paramData.homeUrl += `.${paramData.orgKind}`;
     }
     paramData.homeUrl += '.lightning.force.com';
 
@@ -137,6 +188,8 @@ const getParamsFromUrl = (url?: string | null) => {
         paramData.recordId = paramData.apexArgs.id;
       }
     }
+
+    paramData.namespaceHint = getNamespaceHint(paramData);
   }
 
   return paramData;
@@ -150,4 +203,5 @@ const useUrlParams = () => {
   return params;
 };
 
+export type { NamespaceHint };
 export default useUrlParams;

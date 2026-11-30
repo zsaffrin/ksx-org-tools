@@ -25,7 +25,7 @@ const ApexLogs = () => {
   const [confirmDelete, setConfirmDelete] = useState<'all' | 'selected' | null>(null);
   const [page, setPage] = useState<number>(0);
 
-  const apiHost = getApiHost(params.domainName, params.isSandbox);
+  const apiHost = getApiHost(params.domainName, params.orgKind);
 
   const withSession = async (fn: (host: string, sid: string) => Promise<void>) => {
     if (!apiHost) {

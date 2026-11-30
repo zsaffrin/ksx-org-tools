@@ -1,7 +1,16 @@
+import useAppState from './useAppState';
+
 interface SingleParamQueryBuilderType {
   (param: string | null | undefined): string,
 }
 const useSOQLBuilder = () => {
+  const appState = useAppState();
+
+  const joinQuery = (soqlLines: string[]) => {
+    const soql = soqlLines.join('\n');
+    return appState?.isUnpackagedOrg ? soql.replace(/KimbleOne__/gi, '') : soql;
+  };
+
   const getQueryForAssignmentsByEngagement: SingleParamQueryBuilderType = (engagementId) => {
     const soqlLines = [
       'SELECT',
@@ -20,7 +29,7 @@ const useSOQLBuilder = () => {
       ' KimbleOne__StartDate__c',
     ];
 
-    return soqlLines.join('\n');
+    return joinQuery(soqlLines);
   };
 
   const getQueryForTimeEntriesByEngagement: SingleParamQueryBuilderType = (engagementId) => {
@@ -43,7 +52,7 @@ const useSOQLBuilder = () => {
       ' KimbleOne__TimePeriod__r.KimbleOne__StartDate__c',
     ];
 
-    return soqlLines.join('\n');
+    return joinQuery(soqlLines);
   };
 
   const getQueryForResourcePeriodsByResource: SingleParamQueryBuilderType = (resourceId) => {
@@ -65,7 +74,7 @@ const useSOQLBuilder = () => {
       ' KimbleOne__TimePeriod__r.KimbleOne__StartDate__c',
     ];
 
-    return soqlLines.join('\n');
+    return joinQuery(soqlLines);
   };
   
   const getQueryForForecastingTimePeriodUnactualizedPA: SingleParamQueryBuilderType = (timePeriodId) => {
@@ -99,7 +108,7 @@ const useSOQLBuilder = () => {
       'ORDER BY KimbleOne__DeliveryElement__r.Name, KimbleOne__DeliveryGroup__c',
     ];
 
-    return soqlLines.join('\n');
+    return joinQuery(soqlLines);
   };
   
   return ({
