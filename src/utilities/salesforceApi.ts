@@ -20,9 +20,9 @@ interface ApexLogRecord {
 
 /** The my.salesforce.com host that owns the API session cookie for this org.
  *  Lightning, VF and setup domains all share the org's core domain session. */
-const getApiHost = (domainName?: string | null, isSandbox?: boolean | null) => (
+const getApiHost = (domainName?: string | null, orgKind?: string | null) => (
   domainName
-    ? `${domainName}${isSandbox ? '.sandbox' : ''}.my.salesforce.com`
+    ? `${domainName}${orgKind ? `.${orgKind}` : ''}.my.salesforce.com`
     : null
 );
 

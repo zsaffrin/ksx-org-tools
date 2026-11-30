@@ -28,11 +28,17 @@ const useNav = () => {
   const appState = useAppState();
   const params = useUrlParams();
 
+  const isUnpackaged = !!appState?.isUnpackagedOrg;
+
   const withNamespace = (val: string) => (
-    appState?.isUnpackagedOrg
-      ? val.replace('KimbleOne__', '')
+    isUnpackaged
+      ? val.replace(/KimbleOne__/gi, '')
       : val
   );
+
+  // Packaged VF pages are served from {domain}--kimbleone; unpackaged ones from {domain}--c
+  const vfHost = `${params.domainName}--${isUnpackaged ? 'c' : 'kimbleone'}`
+    + `${params.orgKind ? `.${params.orgKind}` : ''}.vf.force.com`;
 
   const buildRecordUrlParts = (
     recordId: string,
@@ -116,7 +122,7 @@ const useNav = () => {
     const urlParts: string[] = [];
 
     if (data.type == 'record') {
-      urlBase = `${params.domainName}--kimbleone.vf.force.com`;
+      urlBase = vfHost;
       const parts = buildRecordUrlParts(data.recordId || '', data.sObject);
       urlParts.push(...parts);
     }
@@ -127,7 +133,7 @@ const useNav = () => {
     }
 
     if (data.type == 'apex') {
-      urlBase = `${params.domainName}--kimbleone.vf.force.com`;
+      urlBase = vfHost;
       const parts = buildApexUrlParts(data.page || '');
       urlParts.push(...parts);
     }
